@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pytest
+httpx
+locust
+pandas
+matplotlib
