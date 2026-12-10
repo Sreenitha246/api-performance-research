@@ -39,6 +39,7 @@ CONFIGS = {
     "pool30": {"POOL_SIZE": "20", "MAX_OVERFLOW": "10"},      # 30 connections
     "pool60": {"POOL_SIZE": "40", "MAX_OVERFLOW": "20"},      # 60 connections (> 40 worker threads)
     "wal": {"SQLITE_WAL": "1"},                               # default pool, WAL journal mode
+    "threads200": {"THREAD_TOKENS": "200"},                   # default pool (15), 200 worker threads
 }
 
 
@@ -113,7 +114,7 @@ def run_one(config, users, rep, args, base_url, seed_size):
     rows_before = count_rows(WORK_DB)
 
     env = os.environ.copy()
-    for name in ("POOL_SIZE", "MAX_OVERFLOW", "POOL_TIMEOUT", "SQLITE_WAL"):
+    for name in ("POOL_SIZE", "MAX_OVERFLOW", "POOL_TIMEOUT", "SQLITE_WAL", "THREAD_TOKENS"):
         env.pop(name, None)                       # never inherit stray settings
     env.update(CONFIGS[config])
     env["DATABASE_URL"] = f"sqlite:///{WORK_DB}"

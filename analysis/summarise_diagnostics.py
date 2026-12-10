@@ -8,6 +8,7 @@ and writes <dir>/diag_runs.csv (one row per run) and <dir>/diag_summary.csv
 (mean over repetitions, one row per configuration x users).
 """
 import argparse
+import json
 import re
 from pathlib import Path
 
@@ -68,6 +69,8 @@ def main():
     parser.add_argument("--dir", required=True)
     args = parser.parse_args()
     root = Path(args.dir).resolve()
+    meta = json.loads((root / "experiment_metadata.json").read_text())
+    duration = float(meta["environment"]["settings"]["duration"])
 
     rows = []
     for stats_path in sorted(root.glob("*/*_stats.csv")):
@@ -92,7 +95,9 @@ def main():
             "requests": requests, "failures": failures,
             "error_pct": failures / requests * 100 if requests else 0.0,
             "avg_ms": agg["Average Response Time"], "median_ms": agg["Median Response Time"],
-            "p95_ms": agg["95%"], "rps": agg["Requests/s"],
+            "p95_ms": agg["95%"],
+            "rps": requests / duration,                 # completed requests / run length
+            "rps_locust": agg["Requests/s"],            # Locust's own figure (overstated after a stall)
             "longest_stall_s": stall, "first_failure_s": first_fail,
             "server_pool_errors": pool_errors,
         }

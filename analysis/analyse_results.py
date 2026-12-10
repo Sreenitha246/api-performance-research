@@ -1,5 +1,6 @@
 """Combine Locust CSV output into tidy tables and summary statistics."""
 import argparse
+import json
 import re
 from pathlib import Path
 
@@ -24,7 +25,19 @@ def parse_run_name(path):
     return (int(match.group(1)), int(match.group(2))) if match else None
 
 
+def run_duration(raw_dir, default=60):
+    """Run length in seconds, read from experiment_metadata.json when available."""
+    meta = raw_dir / "experiment_metadata.json"
+    if meta.exists():
+        try:
+            return float(json.loads(meta.read_text())["environment"]["settings"]["duration"])
+        except (KeyError, ValueError):
+            pass
+    return float(default)
+
+
 def load_runs(raw_dir):
+    duration = run_duration(raw_dir)
     frames = []
     for path in sorted(raw_dir.glob("*_stats.csv")):
         parsed = parse_run_name(path)
@@ -45,6 +58,12 @@ def load_runs(raw_dir):
         raise SystemExit(f"No *_stats.csv files found in {raw_dir}")
 
     runs = pd.concat(frames, ignore_index=True)
+    # Locust's own "Requests/s" divides by the time since the FIRST completed request,
+    # which overstates throughput when a run stalls at the start. We therefore use
+    # completed requests / configured run length (identical to Locust's value when
+    # no stall occurs) and keep Locust's figure for reference.
+    runs["rps_locust"] = runs["rps"]
+    runs["rps"] = runs["requests"] / duration
     runs["successes"] = runs["requests"] - runs["failures"]
     runs["error_pct"] = (runs["failures"] / runs["requests"] * 100).where(runs["requests"] > 0, 0.0)
     return runs

@@ -1,4 +1,7 @@
+import os
 from contextlib import asynccontextmanager
+
+import anyio.to_thread
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Response, status
 from sqlalchemy import select
@@ -15,6 +18,9 @@ Base.metadata.create_all(bind=engine)
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Start the optional diagnostic sampler (does nothing unless enabled)."""
+    # Diagnostic only: raise the worker-thread limit (default 40) when requested.
+    if os.getenv("THREAD_TOKENS"):
+        anyio.to_thread.current_default_thread_limiter().total_tokens = int(os.environ["THREAD_TOKENS"])
     task = start_monitor()
     yield
     if task is not None:
