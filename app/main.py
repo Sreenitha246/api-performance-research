@@ -1,14 +1,28 @@
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import models, schemas
 from app.database import Base, engine, get_db
+from app.monitor import start_monitor
 
 # Create the tables if they don't exist yet (safe to run repeatedly).
 Base.metadata.create_all(bind=engine)
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Start the optional diagnostic sampler (does nothing unless enabled)."""
+    task = start_monitor()
+    yield
+    if task is not None:
+        task.cancel()
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Product Management API",
     description="Mini-project for evaluating API reliability and performance under load.",
     version="1.0.0",
