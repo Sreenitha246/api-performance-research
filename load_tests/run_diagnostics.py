@@ -39,7 +39,8 @@ CONFIGS = {
     "pool30": {"POOL_SIZE": "20", "MAX_OVERFLOW": "10"},      # 30 connections
     "pool60": {"POOL_SIZE": "40", "MAX_OVERFLOW": "20"},      # 60 connections (> 40 worker threads)
     "wal": {"SQLITE_WAL": "1"},                               # default pool, WAL journal mode
-    "threads200": {"THREAD_TOKENS": "200"},                   # default pool (15), 200 worker threads
+    "threads200": {"THREAD_TOKENS": "200"},
+    "threads100": {"THREAD_TOKENS": "100"},
 }
 
 
